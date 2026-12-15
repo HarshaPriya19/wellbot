@@ -1,43 +1,39 @@
-"""Script to create or promote a user to admin."""
-from app import create_app
-from models import User
-from extensions import db
+"""Create or promote an admin user. Asks for the email and password."""
+import getpass
 
-# Test credentials
-TEST_EMAIL = 'admin@test.com'
-TEST_PASSWORD = 'admin123'
+from app import create_app
+from extensions import db
+from models import User
+
+email = input("Admin email: ").strip()
+password = getpass.getpass("Admin password: ")
+name = input("Admin name [Admin User]: ").strip() or "Admin User"
+
+if not email or not password:
+    raise SystemExit("Email and password are required.")
 
 app = create_app()
 
 with app.app_context():
-    # Check if user already exists
-    user = User.query.filter_by(email=TEST_EMAIL).first()
-    
+    user = User.query.filter_by(email=email).first()
     if user:
-        # User exists, promote to admin
         user.is_admin = True
         db.session.commit()
-        print(f"✓ User {TEST_EMAIL} has been promoted to admin")
+        print(f"User {email} has been promoted to admin")
     else:
-        # Create new admin user
         user = User(
-            email=TEST_EMAIL,
-            name='Admin User',
+            email=email,
+            name=name,
             is_admin=True,
-            preferred_language='en'
+            preferred_language="en",
         )
-        user.set_password(TEST_PASSWORD)
+        user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        print(f"✓ Admin user created successfully!")
-        print(f"  Email: {TEST_EMAIL}")
-        print(f"  Password: {TEST_PASSWORD}")
-        print(f"  Admin: True")
-    
-    # Verify
-    user = User.query.filter_by(email=TEST_EMAIL).first()
-    if user and user.is_admin:
-        print(f"\n✓ Verification: {TEST_EMAIL} is now an admin user")
-    else:
-        print(f"\n✗ Error: Failed to create/promote admin user")
+        print(f"Admin user created for {email}")
 
+    user = User.query.filter_by(email=email).first()
+    if user and user.is_admin:
+        print(f"Verified: {email} is an admin user")
+    else:
+        raise SystemExit(f"Failed to create or promote {email}")
